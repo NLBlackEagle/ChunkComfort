@@ -30,10 +30,10 @@ DWARF_SLOTS = [(14, 2, 14, 3), (14, 2, 12, 2), (14, 2, 10, 1), (14, 2, 8, 2), (1
 LAYOUTS = {
     # "wind_statue": [(x, y, z, height), ...],
     "artisan_statue": DWARF_SLOTS,
-    "fortune_statue": DWARF_SLOTS,
+    "fortune_statue": DWARF_SLOTS,   # sitting cat
+    "wind_statue": DWARF_SLOTS,      # eagle
+    "guardian_statue": DWARF_SLOTS,  # torii gate
     # Placeholders: a copy of the dwarf model and texture until they get their own
-    "wind_statue": DWARF_SLOTS,
-    "guardian_statue": DWARF_SLOTS,
     "elements_statue": DWARF_SLOTS,
     "arcane_statue": DWARF_SLOTS,
     "warrior_statue": DWARF_SLOTS,
