@@ -167,13 +167,15 @@ public class BlockStatue extends Block {
         TileEntity te = world.getTileEntity(pos);
         if (!(te instanceof TileEntityStatue)) return;
         TileEntityStatue statue = (TileEntityStatue) te;
-        // Every spot takes a candle, not only the ones with an effect
+        // Every spot takes a candle, not only the ones with an effect (unless disabled, checked below)
         if (slot < 0 || slot >= StatueType.MAX_SLOTS) return;
 
         ItemStack held = player.getHeldItem(hand);
 
         if (insert) {
             if (!player.isSneaking() || !StatueRegistry.isCandle(held) || statue.hasCandle(slot)) return;
+            // Statue Disabled Candle Spots (taking a candle out of a disabled spot is still allowed)
+            if (!StatueRegistry.isSlotEnabled(this, slot)) return;
 
             ItemStack candle = held.copy();
             candle.setCount(1);

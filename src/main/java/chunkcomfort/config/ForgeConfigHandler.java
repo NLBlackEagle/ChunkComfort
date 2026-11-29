@@ -344,6 +344,27 @@ public class ForgeConfigHandler {
         };
 
         @Config.Comment({
+                "Candle spots (1-19) that take no candle, one line per statue. A spot used by a Comfort Effects or",
+                "Comfort Potion Blacklist entry ignores this list and always takes a candle.",
+                "By default every spot is listed, so only the effect spots take a candle. Remove a spot from a",
+                "statue's line to let it take a decorative candle (no effect, no flame), or remove the line for all of them.",
+                "Candles already in a disabled spot can still be taken out.",
+                "Format: <statue>,[<candle_spot>,<candle_spot>,...]",
+                "Example: chunkcomfort:guardian_statue,[1,3,6,8]"
+        })
+        @Config.Name("Statue Disabled Candle Spots")
+        public String[] statueDisabledCandleSpots = new String[]{
+                "chunkcomfort:artisan_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:fortune_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:wind_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:guardian_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:elements_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:arcane_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:warrior_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]",
+                "chunkcomfort:healer_statue,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]"
+        };
+
+        @Config.Comment({
                 "Dimension blacklist (comfort disabled in these dimensions)",
                 "Format: <dimension_id>",
                 "Example: the_nether",
@@ -480,6 +501,10 @@ public class ForgeConfigHandler {
         catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Named Pet Comfort Entries", e); }
 
         PlayerComfortManager.reloadConfig();
+
+        // After comfortEffects and the blacklist, so spots they use can be reported as staying enabled
+        try { StatueRegistry.reloadDisabledSlots(server.statueDisabledCandleSpots); }
+        catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Statue Disabled Candle Spots", e); }
 
         // Statues show "Unlocked at Comfort <tier>", which is only exact on a tier threshold
         for (PotionBlacklistRegistry.Entry entry : PotionBlacklistRegistry.getEntries()) {

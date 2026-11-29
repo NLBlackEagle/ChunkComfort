@@ -13,8 +13,9 @@ import java.util.*;
 
 /**
  * Which effects each statue candle spot controls, and which items count as candles.
- * Every candle spot on a statue takes a candle; only the spots that a comfortEffects or
- * Comfort Potion Blacklist entry points at have an effect (and a flame while a candle is in them).
+ * Every candle spot on a statue takes a candle (except the ones in Statue Disabled Candle Spots);
+ * only the spots that a comfortEffects or Comfort Potion Blacklist entry points at have an effect
+ * (and a flame while a candle is in them).
  *
  * An entry that names a statue and candle spot is "statue-gated":
  *  - a comfort tier effect only applies while that candle is lit
@@ -53,6 +54,8 @@ public class StatueRegistry {
 
     // Statue -> (slot index, 0-based -> effects), only the slots that have an effect
     private static final Map<Block, Map<Integer, List<SlotEffect>>> SLOTS = new HashMap<>();
+    // Statue -> slots (0-based) that take no candle, from Statue Disabled Candle Spots
+    private static final Map<Block, Set<Integer>> DISABLED_SLOTS = new HashMap<>();
     private static final Set<Item> CANDLE_ITEMS = new HashSet<>();
 
     /** Called before comfortEffects and the blacklist are parsed; they add their statue entries again. */
@@ -67,14 +70,8 @@ public class StatueRegistry {
      */
     @Nullable
     public static Requirement parseRequirement(String statueId, String spot, String line) {
-        statueId = statueId.trim();
-        if (!statueId.contains(":")) statueId = ChunkComfort.MODID + ":" + statueId;
-
-        Block block = Block.getBlockFromName(statueId);
-        if (!(block instanceof BlockStatue)) {
-            ChunkComfort.LOGGER.warn("Unknown statue {} in config entry: {}", statueId, line);
-            return null;
-        }
+        Block block = parseStatue(statueId, line);
+        if (block == null) return null;
 
         int number;
         try {
@@ -88,6 +85,74 @@ public class StatueRegistry {
             return null;
         }
         return new Requirement(block, number - 1);
+    }
+
+    /** A statue id from the config, with or without "chunkcomfort:". Returns null (and logs why) if it isn't a statue. */
+    @Nullable
+    private static Block parseStatue(String statueId, String line) {
+        statueId = statueId.trim();
+        if (!statueId.contains(":")) statueId = ChunkComfort.MODID + ":" + statueId;
+
+        Block block = Block.getBlockFromName(statueId);
+        if (!(block instanceof BlockStatue)) {
+            ChunkComfort.LOGGER.warn("Unknown statue {} in config entry: {}", statueId, line);
+            return null;
+        }
+        return block;
+    }
+
+    /**
+     * Parses Statue Disabled Candle Spots: "<statue>,[1,3,6,8]", one line per statue.
+     * Call after comfortEffects and the blacklist are parsed, so spots they use can be reported:
+     * those keep taking a candle (see isSlotEnabled).
+     */
+    public static void reloadDisabledSlots(String[] entries) {
+        DISABLED_SLOTS.clear();
+        if (entries == null) return;
+
+        for (String line : entries) {
+            if (line == null || line.trim().isEmpty() || line.trim().startsWith("#")) continue;
+
+            int comma = line.indexOf(',');
+            if (comma < 0) {
+                ChunkComfort.LOGGER.warn("Statue Disabled Candle Spots entry needs a statue and spots, like guardian_statue,[1,3]: {}", line);
+                continue;
+            }
+            Block block = parseStatue(line.substring(0, comma), line);
+            if (block == null) continue;
+
+            Set<Integer> disabled = DISABLED_SLOTS.computeIfAbsent(block, k -> new TreeSet<>());
+            for (String spot : line.substring(comma + 1).replace("[", "").replace("]", "").split(",")) {
+                if (spot.trim().isEmpty()) continue;
+                int number;
+                try {
+                    number = Integer.parseInt(spot.trim());
+                } catch (NumberFormatException e) {
+                    ChunkComfort.LOGGER.warn("Candle spot {} is not a number in Statue Disabled Candle Spots entry: {}", spot.trim(), line);
+                    continue;
+                }
+                if (number < 1 || number > StatueType.MAX_SLOTS) {
+                    ChunkComfort.LOGGER.warn("Candle spot {} is not between 1 and {} in Statue Disabled Candle Spots entry: {}",
+                            number, StatueType.MAX_SLOTS, line);
+                    continue;
+                }
+                // Debug only: the default config lists every spot and relies on effect spots overriding it
+                if (isEffectSlot(block, number - 1)) {
+                    ChunkComfort.LOGGER.debug("Candle spot {} on {} is used by a Comfort Effects or Comfort Potion Blacklist entry, so it stays enabled: {}",
+                            number, block.getRegistryName(), line);
+                }
+                disabled.add(number - 1);
+            }
+        }
+    }
+
+    /**
+     * True if a candle can be placed in this slot. Disabled spots take no candle, unless an
+     * effect uses the spot: the effect config wins over the disabled list.
+     */
+    public static boolean isSlotEnabled(Block statue, int slot) {
+        Set<Integer> disabled = DISABLED_SLOTS.get(statue);
+        return disabled == null || !disabled.contains(slot) || isEffectSlot(statue, slot);
     }
 
     public static void addSlotEffect(Requirement requirement, SlotEffect effect) {

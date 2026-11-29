@@ -86,6 +86,8 @@ public class StatueClient {
 
         for (int slot = 0; slot < usableSlots(block); slot++) {
             if (statue.hasCandle(slot) != filled) continue;
+            // Disabled spots can't be aimed at to place a candle, so no ghost candle or hint shows there
+            if (!filled && !StatueRegistry.isSlotEnabled(block, slot)) continue;
 
             StatueLayouts.Slot candle = layout.get(slot);
             AxisAlignedBB box = StatueType.candleBox(StatueType.rotate(candle.pos, facing), candle.height).offset(pos);
