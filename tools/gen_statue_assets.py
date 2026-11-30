@@ -33,8 +33,8 @@ LAYOUTS = {
     "fortune_statue": DWARF_SLOTS,   # sitting cat
     "wind_statue": DWARF_SLOTS,      # eagle
     "guardian_statue": DWARF_SLOTS,  # torii gate
+    "elements_statue": DWARF_SLOTS,  # mage before an elemental gate
     # Placeholders: a copy of the dwarf model and texture until they get their own
-    "elements_statue": DWARF_SLOTS,
     "arcane_statue": DWARF_SLOTS,
     "warrior_statue": DWARF_SLOTS,
     "healer_statue": DWARF_SLOTS,
