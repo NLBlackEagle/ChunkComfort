@@ -319,16 +319,16 @@ public class ForgeConfigHandler {
         })
         public String[] comfortEffects = new String[]{
                 "25,[[minecraft:haste,0,chunkcomfort:artisan_statue,1]]",
-                "50,[[minecraft:speed,0,chunkcomfort:wind_statue,2]]",
-                "75,[[minecraft:jump_boost,0,chunkcomfort:wind_statue,3]]",
+                "50,[[minecraft:speed,0,chunkcomfort:wind_statue,2],[minecraft:glowing,0,chunkcomfort:arcane_statue,2]]",
+                "75,[[minecraft:jump_boost,0,chunkcomfort:wind_statue,3],[minecraft:night_vision,0,chunkcomfort:arcane_statue,3]]",
                 "100,[[minecraft:resistance,0,chunkcomfort:guardian_statue,4]]",
                 "125,[[minecraft:fire_resistance,0,chunkcomfort:elements_statue,5]]",
                 "150,[[minecraft:absorption,0,chunkcomfort:guardian_statue,6]]",
-                "175,[[minecraft:strength,0,chunkcomfort:warrior_statue,7]]",
+                "175,[[minecraft:strength,0,chunkcomfort:warrior_statue,7],[potioncore:magic_shield,0,chunkcomfort:arcane_statue,7]]",
                 "225,[[minecraft:regeneration,0,chunkcomfort:healer_statue,8]]",
                 "250,[[minecraft:water_breathing,0,chunkcomfort:elements_statue,9]]",
                 "275,[[minecraft:luck,0,chunkcomfort:fortune_statue,10]]",
-                "350,[[minecraft:health_boost,0,chunkcomfort:guardian_statue,11]]",
+                "350,[[minecraft:health_boost,0,chunkcomfort:guardian_statue,11],[potioncore:reach,0,chunkcomfort:arcane_statue,11]]",
                 "455,[[minecraft:regeneration,1,chunkcomfort:healer_statue,12],[minecraft:luck,1,chunkcomfort:fortune_statue,12]]"
         };
 
@@ -397,9 +397,9 @@ public class ForgeConfigHandler {
         public String[] comfortPotionBlacklist = new String[]{
                 "100,[[minecraft:slowness,chunkcomfort:wind_statue,4]]",
                 "150,[[minecraft:unluck,chunkcomfort:fortune_statue,6]]",
-                "225,[[minecraft:nausea,chunkcomfort:healer_statue,8]]",
+                "225,[[minecraft:nausea,chunkcomfort:healer_statue,8],[lycanitesmobs:insomnia,chunkcomfort:arcane_statue,8]]",
                 "250,[[minecraft:blindness,chunkcomfort:arcane_statue,9]]",
-                "275,[[minecraft:poison,chunkcomfort:healer_statue,10]]",
+                "275,[[minecraft:poison,chunkcomfort:healer_statue,10],[lycanitesmobs:instability,chunkcomfort:arcane_statue,10]]",
                 "350,[[minecraft:instant_damage,chunkcomfort:guardian_statue,11],[minecraft:mining_fatigue,chunkcomfort:artisan_statue,11]]",
                 "455,[[minecraft:weakness,chunkcomfort:warrior_statue,12],[minecraft:wither,chunkcomfort:healer_statue,12]]"
         };
