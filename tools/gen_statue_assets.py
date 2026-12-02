@@ -34,9 +34,9 @@ LAYOUTS = {
     "wind_statue": DWARF_SLOTS,      # eagle
     "guardian_statue": DWARF_SLOTS,  # torii gate
     "elements_statue": DWARF_SLOTS,  # mage before an elemental gate
-    # Placeholders: a copy of the dwarf model and texture until they get their own
     "arcane_statue": DWARF_SLOTS,    # winged hooded mage, 3 eyes, floating orb
-    "warrior_statue": DWARF_SLOTS,
+    "warrior_statue": DWARF_SLOTS,   # wounded dragon on a bone pile
+    # Placeholder: a copy of the dwarf model and texture until it gets its own
     "healer_statue": DWARF_SLOTS,
 }
 
