@@ -82,14 +82,16 @@ def write_placeholder_texture(path, rgb):
                 + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def cube(frm, to, tex):
-    faces = {d: {"texture": tex} for d in ("north", "east", "south", "west", "up", "down")}
+def cube(frm, to, tex, tint=None):
+    face = {"texture": tex} if tint is None else {"texture": tex, "tintindex": tint}
+    faces = {d: dict(face) for d in ("north", "east", "south", "west", "up", "down")}
     return {"from": frm, "to": to, "faces": faces}
 
 
 def candle_elements(x, y, z):
     return [
-        cube([x - 1, y, z - 1], [x + 1, y + CANDLE_HEIGHT, z + 1], "#wax"),
+        # Tint index 0: coloured candles (Candle Colors config) tint the wax, the wick stays black
+        cube([x - 1, y, z - 1], [x + 1, y + CANDLE_HEIGHT, z + 1], "#wax", tint=0),
         cube([x - 0.25, y + CANDLE_HEIGHT, z - 0.25], [x + 0.25, y + CANDLE_HEIGHT + 1, z + 0.25], "#wick"),
     ]
 
