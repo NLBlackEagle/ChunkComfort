@@ -21,7 +21,16 @@ def num(v):
 
 
 def texture_bytes(model, bbmodel_path):
-    source = model["textures"][0].get("source", "") if model.get("textures") else ""
+    tex = model["textures"][0] if model.get("textures") else {}
+    # A texture linked to a file on disk wins: the copy embedded in the .bbmodel can be stale
+    # (e.g. the png was painted after the model was last saved)
+    linked = tex.get("relative_path")
+    if linked:
+        linked = os.path.normpath(os.path.join(os.path.dirname(bbmodel_path), linked))
+        if os.path.isfile(linked):
+            with open(linked, "rb") as f:
+                return f.read()
+    source = tex.get("source", "")
     if source.startswith("data:image/png;base64,"):
         return base64.b64decode(source.split(",", 1)[1])
     png = os.path.splitext(bbmodel_path)[0] + ".png"
@@ -96,8 +105,9 @@ def main(bbmodel_path, name):
 
     tex_path = os.path.join(ROOT, f"textures/blocks/statue/{name}.png")
     os.makedirs(os.path.dirname(tex_path), exist_ok=True)
+    data = texture_bytes(model, bbmodel_path)  # read before opening tex_path: it may be the linked file
     with open(tex_path, "wb") as f:
-        f.write(texture_bytes(model, bbmodel_path))
+        f.write(data)
 
     print(f"Wrote {model_path} ({len(elements)} cubes) and {tex_path}")
     if warnings:
