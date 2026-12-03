@@ -2,8 +2,12 @@ package chunkcomfort.client;
 
 import chunkcomfort.ChunkComfort;
 import chunkcomfort.hearth.TileEntityHearth;
+import chunkcomfort.registry.CandleVariantRegistry;
 import chunkcomfort.registry.ModContent;
 import chunkcomfort.statue.BlockStatue;
+import chunkcomfort.statue.TileEntityStatue;
+import net.minecraft.block.Block;
+import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -11,8 +15,11 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.IModel;
@@ -54,13 +61,36 @@ public class ModModels {
         for (BlockStatue statue : ModContent.STATUES) {
             register(Item.getItemFromBlock(statue));
         }
-        register(ModContent.CANDLE);
+        // Every candle colour (meta) uses the one candle model, tinted by the item colour handler below
+        ModelResourceLocation candle = new ModelResourceLocation(ModContent.CANDLE.getRegistryName(), "inventory");
+        ModelBakery.registerItemVariants(ModContent.CANDLE, candle);
+        ModelLoader.setCustomMeshDefinition(ModContent.CANDLE, stack -> candle);
         register(Item.getItemFromBlock(ModContent.REDSTONE_HEARTH));
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityHearth.class, new HearthGlowRenderer());
     }
 
     private static void register(Item item) {
         ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
+    }
+
+    /** Candle item: the wax (tint index 0) in the colour of its Candle Colors entry. */
+    @SubscribeEvent
+    public static void registerItemColors(ColorHandlerEvent.Item event) {
+        event.getItemColors().registerItemColorHandler(
+                (stack, tintIndex) -> tintIndex == 0 ? CandleVariantRegistry.getColor(stack) : -1, ModContent.CANDLE);
+    }
+
+    /** Statues: each candle's wax in the colour of the candle item in that slot (see StatueBakedModel.CANDLE_TINT). */
+    @SubscribeEvent
+    public static void registerBlockColors(ColorHandlerEvent.Block event) {
+        event.getBlockColors().registerBlockColorHandler((state, world, pos, tintIndex) -> {
+            int slot = tintIndex - StatueBakedModel.CANDLE_TINT;
+            if (slot < 0 || world == null || pos == null) return -1;
+            TileEntity te = world.getTileEntity(pos);
+            if (!(te instanceof TileEntityStatue)) return -1;
+            List<ItemStack> candles = ((TileEntityStatue) te).getCandles();
+            return slot < candles.size() ? CandleVariantRegistry.getColor(candles.get(slot)) : -1;
+        }, ModContent.STATUES.toArray(new Block[0]));
     }
 
     /** Wrap every statue blockstate model so lit candles are drawn at their slots. */

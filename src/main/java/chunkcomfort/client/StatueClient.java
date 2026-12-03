@@ -4,6 +4,7 @@ import chunkcomfort.ChunkComfort;
 import chunkcomfort.network.NetworkHandler;
 import chunkcomfort.network.PacketStatueCandle;
 import chunkcomfort.player.PlayerComfortManager;
+import chunkcomfort.registry.CandleVariantRegistry;
 import chunkcomfort.registry.StatueRegistry;
 import chunkcomfort.statue.BlockStatue;
 import chunkcomfort.statue.StatueType;
@@ -22,6 +23,7 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -61,6 +63,13 @@ public class StatueClient {
                 .registerReloadListener(new StatueLayouts());
     }
 
+    /** After a config reload: candle heights and colours are baked into the statue models, so redraw them. */
+    public static void onConfigReloaded() {
+        StatueBakedModel.invalidateAll();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world != null && mc.renderGlobal != null) mc.renderGlobal.loadRenderers();
+    }
+
     /** Number of usable slots: every candle position in the layout, effect or not. */
     private static int usableSlots(BlockStatue block) {
         return Math.min(StatueLayouts.get(block.type).size(), StatueType.MAX_SLOTS);
@@ -90,7 +99,7 @@ public class StatueClient {
             if (!filled && !StatueRegistry.isSlotEnabled(block, slot)) continue;
 
             StatueLayouts.Slot candle = layout.get(slot);
-            AxisAlignedBB box = StatueType.candleBox(StatueType.rotate(candle.pos, facing), candle.height).offset(pos);
+            AxisAlignedBB box = StatueType.candleBox(StatueType.rotate(candle.pos, facing), StatueLayouts.height(block.type, slot)).offset(pos);
             RayTraceResult hit = box.calculateIntercept(eyes, end);
             if (hit == null) continue;
 
@@ -128,7 +137,7 @@ public class StatueClient {
             StatueLayouts.Slot candle = layout.get(slot);
             Vec3d p = StatueType.rotate(candle.pos, facing);
             double x = pos.getX() + p.x;
-            double y = pos.getY() + p.y + (candle.height + 1) / 16.0;
+            double y = pos.getY() + p.y + (StatueLayouts.height(block.type, slot) + 1) / 16.0;
             double z = pos.getZ() + p.z;
 
             spawnSmall(EnumParticleTypes.FLAME, x, y, z);
@@ -153,6 +162,7 @@ public class StatueClient {
         IBlockState state;
         int slot;
         boolean insert;
+        ItemStack candle; // the held candle (insert) or the one in the slot (take out), for the ghost's colour
     }
 
     private static Aim getAim() {
@@ -178,7 +188,12 @@ public class StatueClient {
             if (!BlockStatue.isCandleInteraction(player, hand)) continue;
             aim.insert = StatueRegistry.isCandle(player.getHeldItem(hand));
             aim.slot = getAimedSlot(aim.block, aim.pos, state, player, !aim.insert);
-            if (aim.slot >= 0) return aim;
+            if (aim.slot >= 0) {
+                TileEntity te = player.world.getTileEntity(pos);
+                aim.candle = aim.insert ? player.getHeldItem(hand)
+                        : te instanceof TileEntityStatue ? ((TileEntityStatue) te).getCandles().get(aim.slot) : ItemStack.EMPTY;
+                return aim;
+            }
         }
         return null;
     }
@@ -202,6 +217,8 @@ public class StatueClient {
         // Same placement as StatueBakedModel, but relative to the camera
         EnumFacing facing = aim.state.getValue(BlockStatue.FACING);
         StatueLayouts.Slot candle = StatueLayouts.get(aim.block.type).get(aim.slot);
+        float height = (float) StatueLayouts.height(aim.block.type, aim.slot);
+        int color = CandleVariantRegistry.getColor(aim.candle);
         Vec3d p = StatueType.rotate(candle.pos, facing);
         float ox = (float) (aim.pos.getX() - dx + p.x - 0.5);
         float oy = (float) (aim.pos.getY() - dy + p.y);
@@ -222,10 +239,12 @@ public class StatueClient {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
         for (BakedQuad quad : ModModels.getCandleQuads()) {
-            buffer.addVertexData(StatueBakedModel.place(quad, ox, oy, oz, (float) candle.height).getVertexData());
-            // Keep the usual per-side shading so the ghost still reads as a 3D candle
-            int shade = (int) (255 * LightUtil.diffuseLight(quad.getFace()));
-            buffer.putColor4(GHOST_ALPHA << 24 | shade << 16 | shade << 8 | shade);
+            buffer.addVertexData(StatueBakedModel.place(quad, ox, oy, oz, height).getVertexData());
+            // Keep the usual per-side shading so the ghost still reads as a 3D candle, wax in the candle's colour
+            float shade = LightUtil.diffuseLight(quad.getFace());
+            int tint = quad.getTintIndex() == 0 ? color : CandleVariantRegistry.WHITE;
+            int r = (int) ((tint >> 16 & 255) * shade), g = (int) ((tint >> 8 & 255) * shade), b = (int) ((tint & 255) * shade);
+            buffer.putColor4(GHOST_ALPHA << 24 | b << 16 | g << 8 | r);
         }
         tessellator.draw();
 

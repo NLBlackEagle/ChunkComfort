@@ -23,12 +23,25 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Statue model plus one candle at each lit slot. The lit slots come from the
  * CANDLE_MASK extended state, the positions from StatueLayouts.
+ * The candle's wax (tint index 0 in the candle model) gets tint index CANDLE_TINT + slot, so
+ * the statue's block colour handler (ModModels) can colour each candle by the item in its slot.
  */
 public class StatueBakedModel implements IBakedModel {
 
     private final IBakedModel base;
     private final List<BakedQuad> candleQuads;
     private final StatueType type;
+
+    /** Tint index of the wax of the candle in slot 0; slot n uses CANDLE_TINT + n. */
+    public static final int CANDLE_TINT = 1000;
+
+    // Bumped when candle heights change in the config, so every statue model drops its cached quads
+    private static volatile int configVersion;
+    private int builtVersion;
+
+    public static void invalidateAll() {
+        configVersion++;
+    }
 
     // Quads per (facing, candle mask); chunk rebuilds call getQuads often
     private final Map<Long, List<BakedQuad>> cache = new ConcurrentHashMap<>();
@@ -51,6 +64,10 @@ public class StatueBakedModel implements IBakedModel {
 
         EnumFacing facing = state.getValue(BlockStatue.FACING);
         long key = ((long) facing.getHorizontalIndex() << 32) | (mask & 0xFFFFFFFFL);
+        if (builtVersion != configVersion) {
+            cache.clear();
+            builtVersion = configVersion;
+        }
 
         return cache.computeIfAbsent(key, k -> {
             List<BakedQuad> quads = new ArrayList<>(baseQuads);
@@ -63,7 +80,11 @@ public class StatueBakedModel implements IBakedModel {
                 StatueLayouts.Slot candle = layout.get(slot);
                 Vec3d p = StatueType.rotate(candle.pos, facing);
                 float ox = (float) (p.x - 0.5), oy = (float) p.y, oz = (float) (p.z - 0.5);
-                for (BakedQuad quad : candleQuads) quads.add(place(quad, ox, oy, oz, (float) candle.height));
+                float height = (float) StatueLayouts.height(type, slot);
+                for (BakedQuad quad : candleQuads) {
+                    int tint = quad.getTintIndex() == 0 ? CANDLE_TINT + slot : quad.getTintIndex();
+                    quads.add(place(quad, ox, oy, oz, height, tint));
+                }
             }
             return quads;
         });
@@ -74,6 +95,10 @@ public class StatueBakedModel implements IBakedModel {
      * CANDLE_HEIGHT is stretched or squashed, everything above it (the wick) just moves up or down.
      */
     static BakedQuad place(BakedQuad quad, float dx, float dy, float dz, float height) {
+        return place(quad, dx, dy, dz, height, quad.getTintIndex());
+    }
+
+    static BakedQuad place(BakedQuad quad, float dx, float dy, float dz, float height, int tintIndex) {
         float wax = (float) (StatueType.CANDLE_HEIGHT / 16.0);
         float newWax = height / 16.0F;
         VertexFormat format = quad.getFormat();
@@ -90,12 +115,15 @@ public class StatueBakedModel implements IBakedModel {
             data[i + 2] = Float.floatToRawIntBits(Float.intBitsToFloat(data[i + 2]) + dz);
         }
 
-        return new BakedQuad(data, quad.getTintIndex(), quad.getFace(), quad.getSprite(), quad.shouldApplyDiffuseLighting(), format);
+        return new BakedQuad(data, tintIndex, quad.getFace(), quad.getSprite(), quad.shouldApplyDiffuseLighting(), format);
     }
 
     // --- Everything else comes from the statue model ---
 
-    @Override public boolean isAmbientOcclusion() { return base.isAmbientOcclusion(); }
+    // REASON: smooth lighting only samples the 3x3x3 blocks around the statue and weighs them by how far
+    // into the block a vertex is. Statues reach up to 2 blocks high (and out past the sides), where those
+    // weights go negative and the faces turn black and patchy. Flat lighting has no weights, so it stays clean.
+    @Override public boolean isAmbientOcclusion() { return false; }
     @Override public boolean isGui3d() { return base.isGui3d(); }
     @Override public boolean isBuiltInRenderer() { return base.isBuiltInRenderer(); }
     @Override public TextureAtlasSprite getParticleTexture() { return base.getParticleTexture(); }

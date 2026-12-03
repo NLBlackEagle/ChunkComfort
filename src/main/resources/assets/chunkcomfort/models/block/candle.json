@@ -19,22 +19,28 @@
       ],
       "faces": {
         "north": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         },
         "east": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         },
         "south": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         },
         "west": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         },
         "up": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         },
         "down": {
-          "texture": "#wax"
+          "texture": "#wax",
+          "tintindex": 0
         }
       }
     },

@@ -57,6 +57,10 @@ public class StatueRegistry {
     // Statue -> slots (0-based) that take no candle, from Statue Disabled Candle Spots
     private static final Map<Block, Set<Integer>> DISABLED_SLOTS = new HashMap<>();
     private static final Set<Item> CANDLE_ITEMS = new HashSet<>();
+    // Statue type -> (slot, 0-based -> wax height in pixels), from Statue Candle Heights
+    private static final Map<StatueType, Map<Integer, Double>> CANDLE_HEIGHTS = new EnumMap<>(StatueType.class);
+    // Tallest candle allowed by Statue Candle Heights (pixels), a full block
+    private static final double MAX_CANDLE_HEIGHT = 16;
 
     /** Called before comfortEffects and the blacklist are parsed; they add their statue entries again. */
     public static void clearSlots() {
@@ -182,8 +186,48 @@ public class StatueRegistry {
         }
     }
 
+    /** A Statue Candle Item, or another mod's candle listed as an alias in Candle Colors. */
     public static boolean isCandle(ItemStack stack) {
-        return !stack.isEmpty() && CANDLE_ITEMS.contains(stack.getItem());
+        return !stack.isEmpty() && (CANDLE_ITEMS.contains(stack.getItem()) || CandleVariantRegistry.isAlias(stack));
+    }
+
+    /** Parses Statue Candle Heights: "<statue>=<candle_spot>,<height>", one line per spot. */
+    public static void reloadCandleHeights(String[] entries) {
+        CANDLE_HEIGHTS.clear();
+        if (entries == null) return;
+
+        for (String line : entries) {
+            if (line == null || line.trim().isEmpty() || line.trim().startsWith("#")) continue;
+
+            String[] parts = line.split("[=,]");
+            if (parts.length != 3) {
+                ChunkComfort.LOGGER.warn("Statue Candle Heights entry needs a statue, spot and height, like healer_statue=3,2: {}", line);
+                continue;
+            }
+            Requirement spot = parseRequirement(parts[0], parts[1], line);
+            if (spot == null) continue;
+
+            double height;
+            try {
+                height = Double.parseDouble(parts[2].trim());
+            } catch (NumberFormatException e) {
+                ChunkComfort.LOGGER.warn("Candle height {} is not a number in Statue Candle Heights entry: {}", parts[2].trim(), line);
+                continue;
+            }
+            if (height <= 0 || height > MAX_CANDLE_HEIGHT) {
+                ChunkComfort.LOGGER.warn("Candle height {} must be above 0 and at most {} in Statue Candle Heights entry: {}",
+                        height, MAX_CANDLE_HEIGHT, line);
+                continue;
+            }
+            CANDLE_HEIGHTS.computeIfAbsent(((BlockStatue) spot.statue).type, k -> new HashMap<>()).put(spot.slot, height);
+        }
+    }
+
+    /** The configured wax height of a candle spot (pixels), or null to use the statue layout's height. */
+    @Nullable
+    public static Double getCandleHeight(StatueType type, int slot) {
+        Map<Integer, Double> heights = CANDLE_HEIGHTS.get(type);
+        return heights == null ? null : heights.get(slot);
     }
 
     /** The slots (0-based, in order) that have an effect on this statue. */

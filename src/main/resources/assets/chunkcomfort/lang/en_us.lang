@@ -291,6 +291,23 @@ toast.chunkcomfort.tierup.tier12=Nothing left to wish for.
 
 itemGroup.chunkcomfort=ChunkComfort
 item.chunkcomfort.candle.name=Candle
+# Coloured candles, by meta (Candle Colors config)
+item.chunkcomfort.candle.1.name=White Candle
+item.chunkcomfort.candle.2.name=Orange Candle
+item.chunkcomfort.candle.3.name=Magenta Candle
+item.chunkcomfort.candle.4.name=Light Blue Candle
+item.chunkcomfort.candle.5.name=Yellow Candle
+item.chunkcomfort.candle.6.name=Lime Candle
+item.chunkcomfort.candle.7.name=Pink Candle
+item.chunkcomfort.candle.8.name=Gray Candle
+item.chunkcomfort.candle.9.name=Light Gray Candle
+item.chunkcomfort.candle.10.name=Cyan Candle
+item.chunkcomfort.candle.11.name=Purple Candle
+item.chunkcomfort.candle.12.name=Blue Candle
+item.chunkcomfort.candle.13.name=Brown Candle
+item.chunkcomfort.candle.14.name=Green Candle
+item.chunkcomfort.candle.15.name=Red Candle
+item.chunkcomfort.candle.16.name=Black Candle
 # Tooltip on every Statue Candle Item (no comfort of its own), the info line only while CTRL is held
 tooltip.chunkcomfort.candle.header=§8[§6CC§8] §7Statue Candle - Hold CTRL for info
 tooltip.chunkcomfort.candle.info=§6Sneak-right-click the base of a Comfort Statue to place a candle.

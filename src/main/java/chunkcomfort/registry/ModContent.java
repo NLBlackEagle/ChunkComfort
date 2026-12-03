@@ -1,9 +1,11 @@
 package chunkcomfort.registry;
 
 import chunkcomfort.ChunkComfort;
+import chunkcomfort.config.ForgeConfigHandler;
 import chunkcomfort.hearth.BlockHearth;
 import chunkcomfort.hearth.TileEntityHearth;
 import chunkcomfort.statue.BlockStatue;
+import chunkcomfort.statue.ItemCandle;
 import chunkcomfort.statue.StatueType;
 import chunkcomfort.statue.TileEntityStatue;
 import net.minecraft.block.Block;
@@ -11,11 +13,13 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,10 +68,29 @@ public class ModContent {
 
         event.getRegistry().register(new ItemBlock(REDSTONE_HEARTH).setRegistryName(REDSTONE_HEARTH.getRegistryName()));
 
-        CANDLE = new Item()
+        CANDLE = new ItemCandle()
                 .setRegistryName(ChunkComfort.MODID, "candle")
                 .setTranslationKey(ChunkComfort.MODID + ".candle")
                 .setCreativeTab(TAB);
         event.getRegistry().register(CANDLE);
+    }
+
+    /**
+     * Coloured candles from Candle Colors: plain candle + dye. Built from the config at startup,
+     * so new colours or dyes need a restart (colours and aliases reload live).
+     */
+    @SubscribeEvent
+    public static void registerRecipes(RegistryEvent.Register<IRecipe> event) {
+        // Items of every mod exist by now, so aliases and dyes resolve
+        CandleVariantRegistry.reload(ForgeConfigHandler.server.candleColors);
+        ResourceLocation group = new ResourceLocation(ChunkComfort.MODID, "candle_dyeing");
+
+        for (CandleVariantRegistry.Variant variant : CandleVariantRegistry.getVariants()) {
+            Object dye = CandleVariantRegistry.parseIngredient(variant);
+            if (dye == null) continue;
+            IRecipe recipe = new ShapelessOreRecipe(group, new ItemStack(CANDLE, 1, variant.meta), new ItemStack(CANDLE, 1, 0), dye);
+            recipe.setRegistryName(new ResourceLocation(ChunkComfort.MODID, "candle_" + variant.meta));
+            event.getRegistry().register(recipe);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package chunkcomfort.client;
 
 import chunkcomfort.ChunkComfort;
+import chunkcomfort.registry.StatueRegistry;
 import chunkcomfort.statue.StatueType;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -41,6 +42,14 @@ public class StatueLayouts implements IResourceManagerReloadListener {
 
     public static List<Slot> get(StatueType type) {
         return LAYOUTS.getOrDefault(type, Collections.emptyList());
+    }
+
+    /** Wax height (pixels) of a candle spot: Statue Candle Heights if set, otherwise the layout's height. */
+    public static double height(StatueType type, int slot) {
+        Double configured = StatueRegistry.getCandleHeight(type, slot);
+        if (configured != null) return configured;
+        List<Slot> layout = get(type);
+        return slot < layout.size() ? layout.get(slot).height : StatueType.CANDLE_HEIGHT;
     }
 
     @Override

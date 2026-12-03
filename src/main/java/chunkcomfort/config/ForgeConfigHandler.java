@@ -365,6 +365,45 @@ public class ForgeConfigHandler {
         };
 
         @Config.Comment({
+                "Coloured statue candles. Each line adds chunkcomfort:candle with that meta, tinted with the colour,",
+                "crafted from a plain candle + the dye. The alias is a candle from another mod that counts as this",
+                "candle: it can be placed in a statue and is drawn there in this colour. Leave the alias empty for none.",
+                "Dye: an item (minecraft:dye@1) or an ore dictionary name (dyeRed or ore:dyeRed).",
+                "Colours and aliases reload live; new candles, removed candles and dyes need a restart.",
+                "Item names come from the lang file (item.chunkcomfort.candle.<meta>.name).",
+                "Format: chunkcomfort:candle@<meta>=[<alias_mod:alias_item@alias_meta>,<#hexcolor>,<dye>]",
+                "Example: chunkcomfort:candle@15=[quark:candle@14,#B02E26,minecraft:dye@1]"
+        })
+        @Config.Name("Candle Colors")
+        public String[] candleColors = new String[]{
+                "chunkcomfort:candle@1=[quark:candle@0,#F9FFFE,minecraft:dye@15]",
+                "chunkcomfort:candle@2=[quark:candle@1,#F9801D,minecraft:dye@14]",
+                "chunkcomfort:candle@3=[quark:candle@2,#C74EBD,minecraft:dye@13]",
+                "chunkcomfort:candle@4=[quark:candle@3,#3AB3DA,minecraft:dye@12]",
+                "chunkcomfort:candle@5=[quark:candle@4,#FED83D,minecraft:dye@11]",
+                "chunkcomfort:candle@6=[quark:candle@5,#80C71F,minecraft:dye@10]",
+                "chunkcomfort:candle@7=[quark:candle@6,#F38BAA,minecraft:dye@9]",
+                "chunkcomfort:candle@8=[quark:candle@7,#474F52,minecraft:dye@8]",
+                "chunkcomfort:candle@9=[quark:candle@8,#9D9D97,minecraft:dye@7]",
+                "chunkcomfort:candle@10=[quark:candle@9,#169C9C,minecraft:dye@6]",
+                "chunkcomfort:candle@11=[quark:candle@10,#8932B8,minecraft:dye@5]",
+                "chunkcomfort:candle@12=[quark:candle@11,#3C44AA,minecraft:dye@4]",
+                "chunkcomfort:candle@13=[quark:candle@12,#835432,minecraft:dye@3]",
+                "chunkcomfort:candle@14=[quark:candle@13,#5E7C16,minecraft:dye@2]",
+                "chunkcomfort:candle@15=[quark:candle@14,#B02E26,minecraft:dye@1]",
+                "chunkcomfort:candle@16=[quark:candle@15,#1D1D21,minecraft:dye@0]"
+        };
+
+        @Config.Comment({
+                "Candle height (wax, in pixels) per candle spot, overriding the statue's layout. One line per spot.",
+                "Client side: each player's own config decides how candles are drawn and aimed at.",
+                "Format: <statue>=<candle_spot>,<height>",
+                "Example: healer_statue=3,2.5"
+        })
+        @Config.Name("Statue Candle Heights")
+        public String[] statueCandleHeights = new String[]{};
+
+        @Config.Comment({
                 "Dimension blacklist (comfort disabled in these dimensions)",
                 "Format: <dimension_id>",
                 "Example: the_nether",
@@ -448,6 +487,12 @@ public class ForgeConfigHandler {
         try { PotionBlacklistRegistry.reload(server.comfortPotionBlacklist); }
         catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Potion Blacklist", e); }
 
+        try { CandleVariantRegistry.reload(server.candleColors); }
+        catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Candle Colors", e); }
+
+        try { StatueRegistry.reloadCandleHeights(server.statueCandleHeights); }
+        catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Statue Candle Heights", e); }
+
         try { StatueRegistry.reloadCandles(server.statueCandleItems); }
         catch (Exception e) { ChunkComfort.LOGGER.error("Failed to reload Statue Candle Items", e); }
 
@@ -525,6 +570,8 @@ public class ForgeConfigHandler {
             ChunkComfortClientTooltipHandler.refreshGroupLimits();
             ChunkComfortClientTooltipHandler.refreshNonBlockEntities();
             ChunkComfortClientTooltipHandler.refreshGroupTooltips();
+            // Candle colours and heights are baked into the statue models
+            chunkcomfort.client.StatueClient.onConfigReloaded();
         }
 
         AreaComfortCalculator.invalidateMaxComfortCache();
