@@ -66,6 +66,8 @@ public class TileEntityStatue extends TileEntity {
         if (world != null) {
             IBlockState state = world.getBlockState(pos);
             world.notifyBlockUpdate(pos, state, state, 3);
+            // Burning candles change the statue's light level
+            world.checkLight(pos);
         }
     }
 
@@ -98,7 +100,10 @@ public class TileEntityStatue extends TileEntity {
     @Override
     public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
         readFromNBT(pkt.getNbtCompound());
-        if (world != null) world.markBlockRangeForRenderUpdate(pos, pos);
+        if (world != null) {
+            world.checkLight(pos);
+            world.markBlockRangeForRenderUpdate(pos, pos);
+        }
     }
 
     @Override

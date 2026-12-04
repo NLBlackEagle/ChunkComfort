@@ -310,7 +310,7 @@ item.chunkcomfort.candle.15.name=Red Candle
 item.chunkcomfort.candle.16.name=Black Candle
 # Tooltip on every Statue Candle Item (no comfort of its own), the info line only while CTRL is held
 tooltip.chunkcomfort.candle.header=§8[§6CC§8] §7Statue Candle - Hold CTRL for info
-tooltip.chunkcomfort.candle.info=§6Sneak-right-click the base of a Comfort Statue to place a candle.
+tooltip.chunkcomfort.candle.info=§6Ctrl-right-click a candle spot on a Comfort Statue to place a candle, or anywhere else on the statue to fill the lowest free spot.
 tooltip.chunkcomfort.candle.info2=§7If that candle spot is assigned to a Comfort effect and you have unlocked its comfort level, you gain that positive effect, or are protected from that negative effect, while in the comfort zone.
 
 tile.chunkcomfort.artisan_statue.name=Artisan Statue
@@ -358,8 +358,8 @@ tile.chunkcomfort.warrior_statue.desc2=Those who keep it near are said to share 
 
 # Statue item tooltip, one line per candle slot
 # %1$s = slot number, %2$s = what the candle does
-# Shown instead of the candle lines below while Shift isn't held
-tooltip.chunkcomfort.statue.hold_shift=§8§o[Hold Shift]
+# Shown instead of the candle lines below while Ctrl isn't held
+tooltip.chunkcomfort.statue.hold_ctrl=§8§o[Hold Ctrl for candles]
 tooltip.chunkcomfort.statue.slot=§7Candle %1$s: %2$s
 tooltip.chunkcomfort.statue.activates=§a%1$s
 tooltip.chunkcomfort.statue.negates=§cblocks %1$s
@@ -372,14 +372,41 @@ tooltip.chunkcomfort.statue.unlock.tier=Comfort %1$s
 tooltip.chunkcomfort.statue.unlock.points=%1$s CC points
 # Effect spot whose potions all failed to load (wrong id, or the mod is not installed)
 tooltip.chunkcomfort.statue.notfound=§cerror, potion effect not found
-tooltip.chunkcomfort.statue.hint=§8Aim at a candle spot and sneak-right-click with a candle to place it, sneak-right-click a candle with an empty hand to take it out. Only the candles listed above burn.
+tooltip.chunkcomfort.statue.hint=§8Right-click the statue to see what its candles do. Ctrl-right-click a candle spot with a candle to place it (anywhere else on the statue fills the lowest free spot), Ctrl-right-click a candle with an empty hand to take it out. Only the candles listed above burn and give light.
 
 # Action bar while aiming at a candle spot with a candle (or at a candle with an empty hand), within 2 blocks
 # %1$s = slot number (roman), %2$s = what the candle does
 tooltip.chunkcomfort.statue.aim=§6Candle %1$s: §f%2$s
 # Shown for candle spots without an effect
 tooltip.chunkcomfort.statue.decorative=§7decorative
-# Shown instead of the hint above while not sneaking (holding a candle / empty hand)
-tooltip.chunkcomfort.statue.sneak=§e[Hold Sneak]
+# Shown instead of the hint above while Ctrl isn't held (holding a candle / empty hand)
+tooltip.chunkcomfort.statue.ctrl=§e[Hold Ctrl]
+
+# Chat list on right-click of a statue with an empty hand or a candle (or Ctrl-right-click with an empty hand, not aiming at a candle): active effects in clear text, the rest obfuscated
+# %1$s = statue name, %2$s = plaque
+chat.chunkcomfort.statue.status.header=§6%1$s
+chat.chunkcomfort.statue.status.header.plaque=§6%1$s §8- §6§o%2$s
+# %1$s = candle number (roman), %2$s = effect name and level
+chat.chunkcomfort.statue.status.active=§7Candle %1$s: §a%2$s
+chat.chunkcomfort.statue.status.active.negates=§7Candle %1$s: §ablocks %2$s
+# %1$s = candle number, %2$s = effect name (obfuscated), %3$s = level, %4$s = why it isn't active
+chat.chunkcomfort.statue.status.inactive=§7Candle %1$s: §8§k%2$s§r§8%3$s §7- %4$s
+chat.chunkcomfort.statue.status.blocks=blocks 
+# %1$s = unlock.tier or unlock.points
+chat.chunkcomfort.statue.status.reason.locked=Unlocked at %1$s
+chat.chunkcomfort.statue.status.reason.unlit=light this candle
+chat.chunkcomfort.statue.status.reason.zone=not in your comfort zone
+chat.chunkcomfort.statue.status.none=§7This statue's candles are only decorative.
+
+# Action bar when lighting a candle that has an effect: an offering to the Dregora devs. Per statue, or the generic line (%1$s = statue name)
+message.chunkcomfort.statue.lit=§6You light a candle at the %1$s. §7Your offering is accepted.
+message.chunkcomfort.artisan_statue.lit=§6You light a candle for Star Artsy. §7The Artisan blesses your craft.
+message.chunkcomfort.fortune_statue.lit=§6You light a candle for Skully. §7The flame flickers, as if a cat just settled in beside it.
+message.chunkcomfort.wind_statue.lit=§6You light a candle for Eagle. §7The winds carry your prayer skyward.
+message.chunkcomfort.guardian_statue.lit=§6You light a candle for Nischi. §7The Guardian of the Green watches over you.
+message.chunkcomfort.elements_statue.lit=§6You light a candle for FonnyMunkey & Kotlin. §7The elements bow to your devotion.
+message.chunkcomfort.arcane_statue.lit=§6You light a candle for cdstk, Nanonaitor & Cath. §7Three eyes open and look upon you with favor.
+message.chunkcomfort.warrior_statue.lit=§6You light a candle for Shivaxi. §7The Dragon accepts your offering.
+message.chunkcomfort.healer_statue.lit=§6You light a candle for NLBlackHeavenNL. §7The Plague Doctor tends to your wounds.
 
 tooltip.chunkcomfort.hidden.statues=§7Small flames flicker at the feet of old figures. Whatever they once stood for, they keep watch now, and with every candle you light, the house feels a little more looked after.

@@ -53,5 +53,12 @@ public class NetworkHandler {
                 Side.SERVER
         );
 
+        INSTANCE.registerMessage(
+                PacketCtrlKeyHandler.class,
+                PacketCtrlKey.class,
+                6,
+                Side.SERVER
+        );
+
     }
 }

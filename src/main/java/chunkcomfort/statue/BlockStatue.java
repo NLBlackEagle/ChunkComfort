@@ -2,6 +2,7 @@ package chunkcomfort.statue;
 
 import chunkcomfort.ChunkComfort;
 import chunkcomfort.client.StatueClient;
+import chunkcomfort.player.CtrlKeyState;
 import chunkcomfort.registry.StatueRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -23,6 +24,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.*;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.property.ExtendedBlockState;
@@ -40,8 +43,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A statue with candle slots. Sneak-right-click a candle spot with a candle to place it,
- * sneak-right-click a candle with an empty hand to take it back out. Each lit slot
+ * A statue with candle slots. Ctrl-right-click a candle spot with a candle to place it (or
+ * anywhere else on the statue to fill the lowest free spot), Ctrl-right-click a candle with an
+ * empty hand to take it back out. Statues with burning candles give off a faint light. Each lit slot
  * activates the potions configured for it in Statue Candle Slots.
  *
  * Which slot is clicked is worked out on the client (candle positions come from client
@@ -130,7 +134,7 @@ public class BlockStatue extends Block {
 
     // --- Candle interaction ---
 
-    /** Holding a candle (place, while sneaking) or an empty hand (take out): the hands that interact with candles. */
+    /** Holding a candle (place, with Ctrl) or an empty hand (take out): the hands that interact with candles. */
     public static boolean isCandleInteraction(EntityPlayer player, EnumHand hand) {
         ItemStack held = player.getHeldItem(hand);
         return StatueRegistry.isCandle(held) || held.isEmpty();
@@ -139,24 +143,29 @@ public class BlockStatue extends Block {
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand,
                                     EnumFacing side, float hitX, float hitY, float hitZ) {
-        // Both placing and taking out need sneak, a normal right-click does nothing
-        if (!player.isSneaking() || !isCandleInteraction(player, hand)) return false;
+        // Only with a candle or an empty hand; other items are used on the statue as usual
+        if (!isCandleInteraction(player, hand)) return false;
 
-        // The client knows where the candles are, so it picks the slot and tells the server
-        if (world.isRemote) return StatueClient.onStatueClicked(this, pos, state, player, hand);
+        if (world.isRemote) {
+            // Ctrl: place or take out a candle. The client knows where the candles are, so it picks the slot and tells the server
+            if (CtrlKeyState.isDown(player)) return StatueClient.onStatueClicked(this, pos, state, player, hand);
+            // Plain right-click: list what this statue's candles do
+            TileEntity te = world.getTileEntity(pos);
+            if (te instanceof TileEntityStatue) StatueClient.showStatus(this, (TileEntityStatue) te);
+        }
+        // Also on the server, so a candle item (e.g. a Quark candle block) isn't used on the statue instead
         return true;
     }
 
     /**
-     * Candles are placed and taken out while sneaking, but a sneaking right-click skips
-     * onBlockActivated when either hand holds an item. Let it through for candle interactions on a
-     * statue (both sides, so the server doesn't use the candle item on the statue instead, e.g.
-     * placing a Rustic candle block).
+     * A sneaking right-click skips onBlockActivated when either hand holds an item. Let Ctrl
+     * candle interactions on a statue through even while sneaking (both sides, so the server
+     * doesn't use the candle item on the statue instead, e.g. placing a Rustic candle block).
      */
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (!player.isSneaking() || !isCandleInteraction(player, event.getHand())) return;
+        if (!CtrlKeyState.isDown(player) || !isCandleInteraction(player, event.getHand())) return;
         if (event.getWorld().getBlockState(event.getPos()).getBlock() instanceof BlockStatue) {
             event.setUseBlock(Event.Result.ALLOW);
         }
@@ -173,7 +182,7 @@ public class BlockStatue extends Block {
         ItemStack held = player.getHeldItem(hand);
 
         if (insert) {
-            if (!player.isSneaking() || !StatueRegistry.isCandle(held) || statue.hasCandle(slot)) return;
+            if (!StatueRegistry.isCandle(held) || statue.hasCandle(slot)) return;
             // Statue Disabled Candle Spots (taking a candle out of a disabled spot is still allowed)
             if (!StatueRegistry.isSlotEnabled(this, slot)) return;
 
@@ -184,11 +193,12 @@ public class BlockStatue extends Block {
             // Lighting sound only for spots that burn, the decorative ones are just set down
             if (StatueRegistry.isEffectSlot(this, slot)) {
                 world.playSound(null, pos, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 0.6F, 1.2F);
+                sendLitMessage(player);
             } else {
                 world.playSound(null, pos, SoundEvents.BLOCK_CLOTH_PLACE, SoundCategory.BLOCKS, 0.6F, 1.2F);
             }
         } else {
-            if (!player.isSneaking() || !held.isEmpty() || !statue.hasCandle(slot)) return;
+            if (!held.isEmpty() || !statue.hasCandle(slot)) return;
 
             net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(player, statue.removeCandle(slot));
             if (StatueRegistry.isEffectSlot(this, slot)) {
@@ -197,6 +207,16 @@ public class BlockStatue extends Block {
                 world.playSound(null, pos, SoundEvents.BLOCK_CLOTH_BREAK, SoundCategory.BLOCKS, 0.6F, 1.2F);
             }
         }
+    }
+
+    /** Action bar text for lighting a candle with an effect: the statue's own line, or the generic one naming the statue. */
+    @SuppressWarnings("deprecation")
+    private void sendLitMessage(EntityPlayer player) {
+        String key = "message.chunkcomfort." + type.name + ".lit";
+        ITextComponent message = net.minecraft.util.text.translation.I18n.canTranslate(key)
+                ? new TextComponentTranslation(key)
+                : new TextComponentTranslation("message.chunkcomfort.statue.lit", new TextComponentTranslation(getTranslationKey() + ".name"));
+        player.sendStatusMessage(message, true);
     }
 
     @Override
@@ -208,6 +228,28 @@ public class BlockStatue extends Block {
             }
         }
         super.breakBlock(world, pos, state);
+    }
+
+    // --- Candle light: burning candles (the effect spots) give off a faint light ---
+
+    // Light level with one burning candle, +1 per extra candle up to MAX_CANDLE_LIGHT (a torch is 14)
+    private static final int CANDLE_LIGHT = 3;
+    private static final int MAX_CANDLE_LIGHT = 6;
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
+        // Don't load chunks from a light update
+        if (world instanceof World && !((World) world).isBlockLoaded(pos)) return 0;
+        TileEntity te = world.getTileEntity(pos);
+        if (!(te instanceof TileEntityStatue)) return 0;
+
+        TileEntityStatue statue = (TileEntityStatue) te;
+        int burning = 0;
+        for (int slot = 0; slot < StatueType.MAX_SLOTS; slot++) {
+            if (statue.hasCandle(slot) && StatueRegistry.isEffectSlot(this, slot)) burning++;
+        }
+        return burning == 0 ? 0 : Math.min(MAX_CANDLE_LIGHT, CANDLE_LIGHT + burning - 1);
     }
 
     // --- Candle flames ---
@@ -233,10 +275,9 @@ public class BlockStatue extends Block {
             tooltip.add(I18n.format("tooltip.chunkcomfort.statue.desc", I18n.format(getTranslationKey() + ".desc" + line)));
         }
 
-        // Candle info only while Shift is held, to keep the tooltip short.
-        // REASON: the real Shift key, not the sneak keybind, so the "Hold Shift" label is always right.
-        if (!GuiScreen.isShiftKeyDown()) {
-            tooltip.add(I18n.format("tooltip.chunkcomfort.statue.hold_shift"));
+        // Candle info only while Ctrl is held, to keep the tooltip short (Ctrl like the other [CC] tooltips)
+        if (!GuiScreen.isCtrlKeyDown()) {
+            tooltip.add(I18n.format("tooltip.chunkcomfort.statue.hold_ctrl"));
             return;
         }
 
