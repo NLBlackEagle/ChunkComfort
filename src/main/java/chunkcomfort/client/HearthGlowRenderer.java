@@ -27,11 +27,11 @@ public class HearthGlowRenderer extends TileEntitySpecialRenderer<TileEntityHear
 
     @Override
     public void render(TileEntityHearth te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
-        List<BakedQuad> quads = ModModels.getHearthGlowQuads();
-        if (quads.isEmpty()) return;
-
         IBlockState state = te.getWorld().getBlockState(te.getPos());
         if (!(state.getBlock() instanceof BlockHearth)) return;
+
+        List<BakedQuad> quads = ModModels.getHearthGlowQuads(state.getBlock());
+        if (quads.isEmpty()) return;
 
         // Same rotation as the blockstate: north = 0, east = 90, south = 180, west = 270
         float yRot = (state.getValue(BlockHearth.FACING).getHorizontalAngle() + 180F) % 360F;

@@ -8,7 +8,9 @@ import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import chunkcomfort.registry.FireBlockRegistry;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -39,16 +41,27 @@ public class BlockHearth extends Block {
 
     // REASON: the box follows the model's overhang so the outline and collision match what
     // you see. Facing north/south it is wide along X, facing east/west wide along Z.
-    private static final AxisAlignedBB BOX_X = new AxisAlignedBB(-0.5, 0, 0, 1.5, 0.5, 1);
-    private static final AxisAlignedBB BOX_Z = new AxisAlignedBB(0, 0, -0.5, 1, 0.5, 1.5);
+    private final AxisAlignedBB boxX;
+    private final AxisAlignedBB boxZ;
 
+    /** The Redstone Hearth: model x -8..24, half a block tall. */
     public BlockHearth() {
+        this(new AxisAlignedBB(-0.5, 0, 0, 1.5, 0.5, 1));
+    }
+
+    /**
+     * A hearth with its own model size. boxX is the outline facing north (wide along X); the
+     * east/west outline swaps X and Z, which is right for models centred on the block.
+     */
+    public BlockHearth(AxisAlignedBB boxX) {
         super(Material.ROCK);
         setHardness(2.0F);
         setResistance(10.0F);
         setSoundType(SoundType.STONE);
-        setLightLevel(10F / 15F); // light 10, a bit dimmer than a torch (14)
+        setLightLevel(6F / 15F); // light 6, below the comfort minimum (7), so the hearth alone does not light a room
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        this.boxX = boxX;
+        this.boxZ = new AxisAlignedBB(boxX.minZ, boxX.minY, boxX.minX, boxX.maxZ, boxX.maxY, boxX.maxX);
     }
 
     // --- Facing ---
@@ -85,6 +98,16 @@ public class BlockHearth extends Block {
         }
     }
 
+    /** Right-click with an empty hand: the player thinks about what would make the spot cozier. */
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand,
+                                    EnumFacing facing, float hitX, float hitY, float hitZ) {
+        // REASON: only an empty main hand, so blocks can still be placed against the hearth
+        if (hand != EnumHand.MAIN_HAND || !player.getHeldItem(hand).isEmpty()) return false;
+        if (!world.isRemote && FireBlockRegistry.isFireBlock(state)) HearthThoughts.send(player);
+        return true;
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public IBlockState withRotation(IBlockState state, Rotation rot) {
@@ -102,7 +125,7 @@ public class BlockHearth extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-        return state.getValue(FACING).getAxis() == EnumFacing.Axis.X ? BOX_Z : BOX_X;
+        return state.getValue(FACING).getAxis() == EnumFacing.Axis.X ? boxZ : boxX;
     }
 
     @Override

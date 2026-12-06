@@ -130,7 +130,8 @@ public class ForgeConfigHandler {
         @Config.Comment({"Blocks that count as a hearth (comfort anchor) for the Fire Requirement.", "Default is the Redstone Hearth, which gives light but no heat (unlike real fire with SimpleDifficulty).", "Supports metadata via @: e.g. minecraft:campfire@1 matches only meta 1, minecraft:campfire matches all variants"})
         @Config.Name("Fire Blocks")
         public String[] fireBlocks = new String[]{
-                "chunkcomfort:redstone_hearth"
+                "chunkcomfort:redstone_hearth",
+                "chunkcomfort:fancy_redstone_hearth"
         };
 
         @Config.Comment({"Items that count as fire starters (tooltip only).", "Empty by default since the hearth is placed, not lit. Add e.g. minecraft:flint_and_steel if you put fire in Fire Blocks."})

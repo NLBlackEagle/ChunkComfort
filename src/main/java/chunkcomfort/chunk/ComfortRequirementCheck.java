@@ -100,6 +100,24 @@ public class ComfortRequirementCheck {
         return reqs.shelterOk && reqs.lightOk && reqs.fireOk && reqs.temperatureOk;
     }
 
+    /**
+     * Every requirement except fire that the player misses at pos, as ComfortRequirements flags.
+     * Unlike getRequirementsPresent each one is checked on its own (no early exit, no cache), so
+     * a message can list everything that is missing. Requirements turned off in the config are skipped.
+     */
+    public static int getAllMissingFlags(World world, BlockPos pos, EntityPlayer player) {
+        int missing = 0;
+        int minLight = ForgeConfigHandler.server.minLightLevel;
+        if (minLight > 0 && world.getLight(pos) < minLight) missing |= ComfortRequirements.MISSING_LIGHT;
+        if (ForgeConfigHandler.server.requireShelter && !scanShelter(world, pos)) missing |= ComfortRequirements.MISSING_SHELTER;
+        if (ForgeConfigHandler.server.enableTemperatureComfort && SimpleDifficultyIntegration.LOADED) {
+            double temp = SimpleDifficultyTemperatureBridge.getTemperatureLevel(player);
+            if (temp < ForgeConfigHandler.server.minComfortTemperature) missing |= ComfortRequirements.TOO_COLD;
+            else if (temp > ForgeConfigHandler.server.maxComfortTemperature) missing |= ComfortRequirements.TOO_HOT;
+        }
+        return missing;
+    }
+
     private static boolean scanShelter(World world, BlockPos pos) {
         for (int y = pos.getY() + 1; y < world.getHeight(); y++) {
             BlockPos checkPos = new BlockPos(pos.getX(), y, pos.getZ());

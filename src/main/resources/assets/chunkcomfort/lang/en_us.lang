@@ -324,7 +324,17 @@ tile.chunkcomfort.healer_statue.name=Healer Statue
 
 # Hearth (comfort anchor)
 tile.chunkcomfort.redstone_hearth.name=Redstone Hearth
+tile.chunkcomfort.fancy_redstone_hearth.name=Fancy Redstone Hearth
 chunkcomfort.hearth.already_nearby=§7Another hearth is already nearby, this one joins its comfort zone
+# What the player thinks (action bar) when placing or right-clicking a hearth: the parts list only what is missing (roof, light, temperature)
+chunkcomfort.hearth.thought.missing=You look at the hearth and think: "Wouldn't this be extra cozy with %1$s?"
+chunkcomfort.hearth.thought.cozy=You look at the hearth and think: "Now this is cozy."
+chunkcomfort.hearth.thought.roof=a roof
+chunkcomfort.hearth.thought.light=a light
+chunkcomfort.hearth.thought.too_cold=a bit more warmth
+chunkcomfort.hearth.thought.too_hot=a cooler breeze
+chunkcomfort.hearth.thought.join2=%1$s and %2$s
+chunkcomfort.hearth.thought.join3=%1$s, %2$s and %3$s
 
 # Plaque dedication shown at the top of the statue tooltip (leave a statue out to show none)
 tooltip.chunkcomfort.statue.plaque=§6§o%1$s

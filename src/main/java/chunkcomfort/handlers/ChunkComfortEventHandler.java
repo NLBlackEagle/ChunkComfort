@@ -2,6 +2,7 @@ package chunkcomfort.handlers;
 
 import chunkcomfort.chunk.*;
 import chunkcomfort.config.ForgeConfigHandler;
+import chunkcomfort.hearth.HearthThoughts;
 import chunkcomfort.registry.EntityComfortRegistry;
 import chunkcomfort.registry.FireBlockRegistry;
 import chunkcomfort.registry.PettingComfortRegistry;
@@ -42,12 +43,17 @@ public class ChunkComfortEventHandler {
         ChunkUpdateManager.onBlockPlaced(world, pos, block);
         ComfortBlockParticleSpawner.trySpawnComfortParticles(world, pos, event.getPlayer(), block, null);
 
-        // A hearth inside an older hearth's radius joins that zone instead of making its own
-        if (!world.isRemote && event.getPlayer() != null
-                && FireBlockRegistry.isFireBlock(event.getPlacedBlock())
-                && AreaComfortCalculator.findOlderAnchorNear(world, pos) != null) {
-            event.getPlayer().sendStatusMessage(
-                    new TextComponentTranslation("chunkcomfort.hearth.already_nearby"), true);
+        if (!world.isRemote && event.getPlayer() != null && FireBlockRegistry.isFireBlock(event.getPlacedBlock())) {
+            // REASON: both lines use the action bar, which shows one at a time. Joining another
+            // hearth's zone is the news at placement; right-clicking still shows what is missing.
+            if (AreaComfortCalculator.findOlderAnchorNear(world, pos) != null) {
+                // A hearth inside an older hearth's radius joins that zone instead of making its own
+                event.getPlayer().sendStatusMessage(
+                        new TextComponentTranslation("chunkcomfort.hearth.already_nearby"), true);
+            } else {
+                // Tell the player what else the spot needs to become comfortable
+                HearthThoughts.send(event.getPlayer());
+            }
         }
     }
 

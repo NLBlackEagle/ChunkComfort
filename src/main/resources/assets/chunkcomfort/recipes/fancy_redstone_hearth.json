@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "IHI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "H": {
+      "item": "chunkcomfort:redstone_hearth"
+    }
+  },
+  "result": {
+    "item": "chunkcomfort:fancy_redstone_hearth"
+  }
+}

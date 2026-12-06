@@ -15,6 +15,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -31,6 +32,9 @@ public class ModContent {
     public static final List<BlockStatue> STATUES = new ArrayList<>();
     public static Item CANDLE;
     public static Block REDSTONE_HEARTH;
+    public static Block FANCY_REDSTONE_HEARTH;
+    /** Every hearth block, they all work the same (glow, tile entity, comfort anchor). */
+    public static final List<Block> HEARTHS = new ArrayList<>();
 
     public static final CreativeTabs TAB = new CreativeTabs(ChunkComfort.MODID) {
         @Override
@@ -56,6 +60,17 @@ public class ModContent {
                 .setCreativeTab(TAB);
         event.getRegistry().register(REDSTONE_HEARTH);
 
+        // Model x -7.75..23.75 and 9.25 px tall (fancy_redstone_hearth.json)
+        FANCY_REDSTONE_HEARTH = new BlockHearth(new AxisAlignedBB(-7.75 / 16, 0, 0, 23.75 / 16, 9.25 / 16, 1))
+                .setRegistryName(ChunkComfort.MODID, "fancy_redstone_hearth")
+                .setTranslationKey(ChunkComfort.MODID + ".fancy_redstone_hearth")
+                .setCreativeTab(TAB);
+        event.getRegistry().register(FANCY_REDSTONE_HEARTH);
+
+        HEARTHS.clear();
+        HEARTHS.add(REDSTONE_HEARTH);
+        HEARTHS.add(FANCY_REDSTONE_HEARTH);
+
         GameRegistry.registerTileEntity(TileEntityStatue.class, new ResourceLocation(ChunkComfort.MODID, "statue"));
         GameRegistry.registerTileEntity(TileEntityHearth.class, new ResourceLocation(ChunkComfort.MODID, "hearth"));
     }
@@ -66,7 +81,9 @@ public class ModContent {
             event.getRegistry().register(new ItemBlock(statue).setRegistryName(statue.getRegistryName()));
         }
 
-        event.getRegistry().register(new ItemBlock(REDSTONE_HEARTH).setRegistryName(REDSTONE_HEARTH.getRegistryName()));
+        for (Block hearth : HEARTHS) {
+            event.getRegistry().register(new ItemBlock(hearth).setRegistryName(hearth.getRegistryName()));
+        }
 
         CANDLE = new ItemCandle()
                 .setRegistryName(ChunkComfort.MODID, "candle")
